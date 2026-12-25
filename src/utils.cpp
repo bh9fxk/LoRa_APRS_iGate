@@ -27,6 +27,7 @@
 #include "board_pinout.h"
 #include "power_utils.h"
 #include "syslog_utils.h"
+#include "thermal_utils.h"
 #include "A7670_utils.h"
 #include "lora_utils.h"
 #include "wifi_utils.h"
@@ -220,8 +221,8 @@ namespace Utils {
                 if (Config.battery.sendInternalVoltage || Config.battery.monitorInternalVoltage) {
                     float internalVoltage       = BATTERY_Utils::checkInternalVoltage();
                     if (Config.battery.monitorInternalVoltage && internalVoltage < Config.battery.internalSleepVoltage) {
-                        aprsisBeaconPacket      += " **IntBatWarning:SLEEP**";
-                        loraBeaconPacket        += " **IntBatWarning:SLEEP**";
+                        aprsisBeaconPacket      += " **IntBattWarning:SLEEP**";
+                        loraBeaconPacket        += " **IntBattWarning:SLEEP**";
                         shouldSleepLowVoltage   = true;
                     }
 
@@ -247,8 +248,8 @@ namespace Utils {
                 if (Config.battery.sendExternalVoltage || Config.battery.monitorExternalVoltage) {
                     float externalVoltage       = BATTERY_Utils::checkExternalVoltage();
                     if (Config.battery.monitorExternalVoltage && externalVoltage < Config.battery.externalSleepVoltage) {
-                        aprsisBeaconPacket      += " **ExtBatWarning:SLEEP**";
-                        loraBeaconPacket        += " **ExtBatWarning:SLEEP**";
+                        aprsisBeaconPacket      += " **ExtBattWarning:SLEEP**";
+                        loraBeaconPacket        += " **ExtBattWarning:SLEEP**";
                         shouldSleepLowVoltage   = true;
                     }
 
@@ -433,13 +434,16 @@ namespace Utils {
             if (mode == 0) {    // at startup
                 delay(3000);
             }
-            Serial.println("\n\n*** Sleeping Low Battey Voltage ***\n\n");
+            Serial.println("\n\n*** Sleeping Low Battery Voltage ***\n\n");
             esp_sleep_enable_timer_wakeup(30 * 60 * 1000000); // sleep 30 min
             if (mode == 1) {    // low voltage detected after a while
                 displayToggle(false);
             }
             #ifdef VEXT_CTRL_PIN
                 POWER_Utils::vext_ctrl_OFF();       // VEXT off before deep sleep (always, regardless of ecoMode)
+            #endif
+            #ifdef FAN_CTRL_PIN
+                THERMAL_Utils::turnOffFan();
             #endif
             LoRa_Utils::sleepRadio();
             POWER_Utils::deactivateGPS();       // GPS rail off (AXP boards), otherwise it keeps draining the low battery while sleeping
